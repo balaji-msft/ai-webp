@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArkFins AI - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-brand">
+        <span class="nav-logo">AF</span>
+        <span class="nav-title">ArkFins AI</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="payment.html">Make Payment</a></li>
+        <li><a href="index.html#academics">Academics</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="payment-section">
+    <div class="container">
+      <div class="payment-wrapper" style="max-width: 500px; margin: 0 auto;">
+        <div class="payment-header">
+          <h1>Student Login</h1>
+          <p>Sign in to access the payment portal.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="loginTab" onclick="showTab('login')">Sign In</button>
+          <button class="auth-tab" id="registerTab" onclick="showTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div class="payment-card" id="loginCard">
+          <form class="payment-form" onsubmit="event.preventDefault(); handleLogin();">
+            <div class="form-group">
+              <label for="loginEmail">Email</label>
+              <input type="email" id="loginEmail" placeholder="jsmith@arkfins.ai" required>
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <input type="password" id="loginPassword" placeholder="Enter password" required minlength="8">
+            </div>
+            <div id="loginError" class="form-error hidden"></div>
+            <button type="submit" class="btn btn-primary btn-lg" id="loginBtn">Sign In</button>
+          </form>
+        </div>
+
+        <!-- Register Form -->
+        <div class="payment-card hidden" id="registerCard">
+          <form class="payment-form" onsubmit="event.preventDefault(); handleRegister();">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="regFirstName">First Name</label>
+                <input type="text" id="regFirstName" required>
+              </div>
+              <div class="form-group">
+                <label for="regLastName">Last Name</label>
+                <input type="text" id="regLastName" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="regUin">Student UIN (9 digits)</label>
+              <input type="text" id="regUin" maxlength="9" pattern="\d{9}" required>
+            </div>
+            <div class="form-group">
+              <label for="regEmail">Email</label>
+              <input type="email" id="regEmail" required>
+            </div>
+            <div class="form-group">
+              <label for="regPassword">Password (min 8 characters)</label>
+              <input type="password" id="regPassword" required minlength="8">
+            </div>
+            <div class="form-group">
+              <label for="regConfirm">Confirm Password</label>
+              <input type="password" id="regConfirm" required minlength="8">
+            </div>
+            <div id="registerError" class="form-error hidden"></div>
+            <button type="submit" class="btn btn-primary btn-lg" id="registerBtn">Create Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span class="nav-logo">AF</span>
+          <p>ArkFins AI<br>College Station, TX 77843</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="payment.html">Make Payment</a>
+          <a href="index.html#academics">Academics</a>
+          <a href="index.html#contact">Contact</a>
+        </div>
+        <div class="footer-note">
+          <p>&copy; 2026 ArkFins AI. All rights reserved.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script>
+    // Redirect if already authenticated
+    if (window.authClient && window.authClient.isAuthenticated()) {
+      window.location.href = '/payment.html';
+    }
+
+    function showTab(tab) {
+      document.getElementById('loginCard').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerCard').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+      document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+    }
+
+    async function handleLogin() {
+      const btn = document.getElementById('loginBtn');
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        await window.authClient.login(
+          document.getElementById('loginEmail').value,
+          document.getElementById('loginPassword').value
+        );
+        window.location.href = '/payment.html';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    }
+
+    async function handleRegister() {
+      const btn = document.getElementById('registerBtn');
+      const errEl = document.getElementById('registerError');
+      errEl.classList.add('hidden');
+
+      const password = document.getElementById('regPassword').value;
+      const confirm  = document.getElementById('regConfirm').value;
+      if (password !== confirm) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        await window.authClient.register({
+          uin: document.getElementById('regUin').value,
+          email: document.getElementById('regEmail').value,
+          password,
+          firstName: document.getElementById('regFirstName').value,
+          lastName: document.getElementById('regLastName').value,
+        });
+        window.location.href = '/payment.html';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    }
+  </script>
+</body>
+</html>

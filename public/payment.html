@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ArkFins AI - Make Payment</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="https://js.stripe.com/v3/"></script>
 </head>
 <body>
   <!-- Navigation -->
@@ -19,6 +20,7 @@
         <li><a href="payment.html" class="active">Make Payment</a></li>
         <li><a href="index.html#academics">Academics</a></li>
         <li><a href="index.html#contact">Contact</a></li>
+        <li id="authNav"></li>
       </ul>
     </div>
   </nav>
@@ -30,56 +32,34 @@
         <div class="payment-header">
           <h1>Student Payment Portal</h1>
           <p>Pay your tuition, fees, and other charges securely.</p>
-          <p class="test-badge">&#9888; TEST MODE — No real charges will be made</p>
         </div>
 
-        <!-- Student Lookup -->
-        <div class="payment-card" id="studentLookupCard">
-          <h2>Step 1: Student Information</h2>
-          <form id="studentForm" class="payment-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="studentId">Student UIN</label>
-                <input type="text" id="studentId" placeholder="e.g., 123456789" maxlength="9" required>
-              </div>
-              <div class="form-group">
-                <label for="studentName">Full Name</label>
-                <input type="text" id="studentName" placeholder="e.g., John Smith" required>
-              </div>
+        <!-- Step 1: Semester Selection & Balance Lookup -->
+        <div class="payment-card step-card" id="balanceLookupCard">
+          <h2>Step 1: Look Up Balance</h2>
+          <form class="payment-form" onsubmit="event.preventDefault(); lookupBalance();">
+            <div class="form-group">
+              <label for="semester">Semester</label>
+              <select id="semester" required>
+                <option value="">Select Semester</option>
+                <option value="Spring 2026" selected>Spring 2026</option>
+                <option value="Summer 2026">Summer 2026</option>
+                <option value="Fall 2026">Fall 2026</option>
+              </select>
             </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="studentEmail">Student Email</label>
-                <input type="email" id="studentEmail" placeholder="e.g., jsmith@arkfins.ai" required>
-              </div>
-              <div class="form-group">
-                <label for="semester">Semester</label>
-                <select id="semester" required>
-                  <option value="">Select Semester</option>
-                  <option value="Spring 2026" selected>Spring 2026</option>
-                  <option value="Summer 2026">Summer 2026</option>
-                  <option value="Fall 2026">Fall 2026</option>
-                </select>
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary" onclick="lookupStudent()">Look Up Balance</button>
+            <button type="submit" class="btn btn-primary">Look Up Balance</button>
           </form>
         </div>
 
-        <!-- Balance Display (hidden initially) -->
-        <div class="payment-card hidden" id="balanceCard">
+        <!-- Step 2: Balance Display -->
+        <div class="payment-card step-card hidden" id="balanceCard">
           <h2>Step 2: Review Balance</h2>
           <div class="balance-details">
             <table class="fees-table" id="balanceTable">
               <thead>
-                <tr>
-                  <th>Description</th>
-                  <th>Amount</th>
-                </tr>
+                <tr><th>Description</th><th>Amount</th></tr>
               </thead>
-              <tbody id="balanceBody">
-                <!-- Populated by JS -->
-              </tbody>
+              <tbody id="balanceBody"></tbody>
             </table>
           </div>
           <div class="balance-summary">
@@ -88,8 +68,8 @@
               <span id="totalCharges">$0.00</span>
             </div>
             <div class="balance-row">
-              <span>Financial Aid / Scholarships:</span>
-              <span id="totalAid" class="text-success">-$0.00</span>
+              <span>Payments / Aid Applied:</span>
+              <span id="totalPaid" class="text-success">-$0.00</span>
             </div>
             <div class="balance-row balance-total">
               <span>Amount Due:</span>
@@ -99,31 +79,31 @@
           <button type="button" class="btn btn-primary" onclick="proceedToPayment()">Proceed to Payment</button>
         </div>
 
-        <!-- Payment Form (hidden initially) -->
-        <div class="payment-card hidden" id="paymentCard">
+        <!-- Step 3: Payment -->
+        <div class="payment-card step-card hidden" id="paymentCard">
           <h2>Step 3: Payment Details</h2>
-          <form id="paymentForm" class="payment-form">
-            <div class="form-group">
-              <label for="paymentAmount">Payment Amount ($)</label>
-              <input type="number" id="paymentAmount" step="0.01" min="1" required>
-              <small>You may pay the full balance or a partial amount.</small>
-            </div>
+          <div class="payment-amount-summary">
+            <span>Amount to Pay:</span>
+            <strong id="paymentAmountDisplay">$0.00</strong>
+          </div>
 
-            <div class="form-group">
-              <label for="paymentMethod">Payment Method</label>
-              <select id="paymentMethod" required onchange="togglePaymentFields()">
-                <option value="">Select Method</option>
-                <option value="credit_card" selected>Credit / Debit Card</option>
-                <option value="echeck">E-Check (Bank Account)</option>
-              </select>
+          <!-- Stripe Elements container (real mode) -->
+          <div id="stripeFormContainer" class="hidden">
+            <div id="payment-element" style="margin-bottom: 1.5rem;">
+              <!-- Stripe Payment Element mounts here -->
             </div>
+          </div>
 
-            <!-- Credit Card Fields -->
-            <div id="cardFields">
+          <!-- Stub form (when Stripe key isn't configured) -->
+          <div id="stubFormContainer" class="hidden">
+            <div class="stub-notice">
+              <p>&#9888; <strong>Stub Mode</strong> — Stripe is not configured. Payment will be simulated.</p>
+            </div>
+            <form class="payment-form">
               <div class="form-row">
                 <div class="form-group">
                   <label for="cardNumber">Card Number</label>
-                  <input type="text" id="cardNumber" placeholder="4111 1111 1111 1111" maxlength="19">
+                  <input type="text" id="cardNumber" placeholder="4242 4242 4242 4242" maxlength="19">
                 </div>
                 <div class="form-group">
                   <label for="cardName">Name on Card</label>
@@ -140,43 +120,22 @@
                   <input type="text" id="cardCvv" placeholder="123" maxlength="4">
                 </div>
               </div>
-            </div>
+            </form>
+          </div>
 
-            <!-- E-Check Fields (hidden initially) -->
-            <div id="echeckFields" class="hidden">
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="routingNumber">Routing Number</label>
-                  <input type="text" id="routingNumber" placeholder="021000021" maxlength="9">
-                </div>
-                <div class="form-group">
-                  <label for="accountNumber">Account Number</label>
-                  <input type="text" id="accountNumber" placeholder="123456789">
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="accountType">Account Type</label>
-                <select id="accountType">
-                  <option value="checking">Checking</option>
-                  <option value="savings">Savings</option>
-                </select>
-              </div>
-            </div>
+          <div class="form-group" style="margin-top: 1rem;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="agreeTerms" required>
+              I agree to the <a href="#" class="link">payment terms and conditions</a>
+            </label>
+          </div>
 
-            <div class="form-group">
-              <label class="checkbox-label">
-                <input type="checkbox" id="agreeTerms" required>
-                I agree to the <a href="#" class="link">payment terms and conditions</a>
-              </label>
-            </div>
-
-            <button type="button" class="btn btn-primary btn-lg" onclick="submitPayment()" id="submitBtn">
-              Submit Payment
-            </button>
-          </form>
+          <button type="button" class="btn btn-primary btn-lg" onclick="submitPayment()" id="submitBtn">
+            Submit Payment
+          </button>
         </div>
 
-        <!-- Confirmation (hidden initially) -->
+        <!-- Confirmation -->
         <div class="payment-card hidden" id="confirmationCard">
           <div class="confirmation-content">
             <div class="confirmation-icon">&#10003;</div>
@@ -225,6 +184,18 @@
     </div>
   </footer>
 
+  <script src="js/auth.js"></script>
   <script src="js/payment.js"></script>
+  <script>
+    // Update auth nav
+    document.addEventListener('DOMContentLoaded', () => {
+      const nav = document.getElementById('authNav');
+      if (window.authClient && window.authClient.isAuthenticated()) {
+        nav.innerHTML = '<a href="#" onclick="authClient.logout()">Logout</a>';
+      } else {
+        nav.innerHTML = '<a href="login.html">Login</a>';
+      }
+    });
+  </script>
 </body>
 </html>

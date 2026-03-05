@@ -1,0 +1,222 @@
+// Prisma schema for ArkFins AI Payment Platform
+// PostgreSQL — multi-tenant, PCI-aware (no card data stored)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Multi-Tenancy ───────────────────────────────
+
+model Tenant {
+  id          String   @id @default(cuid())
+  name        String   @unique          // e.g., "ArkFins AI"
+  slug        String   @unique          // e.g., "arkfins-ai" (subdomain)
+  domain      String?                   // optional custom domain
+  brandColor  String   @default("#500000")
+  logoUrl     String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  students    Student[]
+  charges     ChargeTemplate[]
+  payments    Payment[]
+
+  @@map("tenants")
+}
+
+// ─── Users (Admin / Finance Staff) ───────────────
+
+enum UserRole {
+  ADMIN
+  FINANCE
+  STAFF
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String
+  passwordHash  String
+  firstName     String
+  lastName      String
+  role          UserRole @default(STAFF)
+  active        Boolean  @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  auditLogs     AuditLog[]
+
+  @@unique([email, tenantId])
+  @@index([tenantId])
+  @@map("users")
+}
+
+// ─── Students ────────────────────────────────────
+
+enum Classification {
+  FRESHMAN
+  SOPHOMORE
+  JUNIOR
+  SENIOR
+  GRADUATE
+  DOCTORAL
+}
+
+model Student {
+  id              String          @id @default(cuid())
+  uin             String                               // University ID number
+  email           String
+  passwordHash    String
+  firstName       String
+  lastName        String
+  major           String?
+  college         String?
+  classification  Classification  @default(FRESHMAN)
+  active          Boolean         @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  tenantId        String
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  charges         StudentCharge[]
+  payments        Payment[]
+
+  @@unique([uin, tenantId])
+  @@unique([email, tenantId])
+  @@index([tenantId])
+  @@map("students")
+}
+
+// ─── Fee Structure ───────────────────────────────
+
+model ChargeTemplate {
+  id          String   @id @default(cuid())
+  code        String   @unique                // e.g., "TUITION_RES"
+  description String                       // e.g., "Tuition (15 credit hours)"
+  amount      Decimal  @db.Decimal(10, 2)
+  semester    String   @default("Spring 2026") // e.g., "Spring 2026"
+  category    String   @default("tuition")  // tuition, fee, housing, etc.
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  studentCharges StudentCharge[]
+
+  @@index([tenantId, semester])
+  @@map("charge_templates")
+}
+
+// ─── Student-specific Charges ────────────────────
+
+model StudentCharge {
+  id          String   @id @default(cuid())
+  amount      Decimal  @db.Decimal(10, 2)
+  semester    String
+  description String
+  dueDate     DateTime?
+  paid        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  templateId  String?
+  template    ChargeTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([studentId, semester])
+  @@map("student_charges")
+}
+
+// ─── Payments ────────────────────────────────────
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  ACH
+  WIRE
+}
+
+model Payment {
+  id                  String        @id @default(cuid())
+  amount              Decimal       @db.Decimal(10, 2)
+  currency            String        @default("usd")
+  status              PaymentStatus @default(PENDING)
+  method              PaymentMethod
+  semester            String
+  description         String?
+
+  // Stripe references — NO card data stored (PCI compliance)
+  stripePaymentIntentId String?     @unique
+  stripeChargeId        String?
+  stripeReceiptUrl      String?
+
+  // Idempotency — prevent duplicate payments
+  idempotencyKey      String?       @unique
+
+  failureReason       String?
+  refundedAmount      Decimal?      @db.Decimal(10, 2)
+  refundedAt          DateTime?
+
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  studentId           String
+  student             Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  tenantId            String
+  tenant              Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  auditLogs           AuditLog[]
+
+  @@index([studentId])
+  @@index([tenantId, createdAt])
+  @@index([stripePaymentIntentId])
+  @@index([status])
+  @@map("payments")
+}
+
+// ─── Audit Log ───────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String                        // e.g., "payment.created", "student.login"
+  entity      String                        // e.g., "payment", "student"
+  entityId    String?
+  details     Json?                          // Additional context
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+
+  paymentId   String?
+  payment     Payment? @relation(fields: [paymentId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

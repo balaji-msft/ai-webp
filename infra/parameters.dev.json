@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environment": { "value": "dev" },
+    "appName":     { "value": "arkfins" },
+    "dbAdminLogin": { "value": "arkfinsadmin" },
+    "dbAdminPassword": {
+      "reference": {
+        "keyVault": { "id": "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<RG>/providers/Microsoft.KeyVault/vaults/<KV_NAME>" },
+        "secretName": "db-password"
+      }
+    },
+    "jwtSecret": {
+      "reference": {
+        "keyVault": { "id": "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<RG>/providers/Microsoft.KeyVault/vaults/<KV_NAME>" },
+        "secretName": "jwt-secret"
+      }
+    }
+  }
+}

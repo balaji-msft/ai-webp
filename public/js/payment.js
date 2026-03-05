@@ -1,181 +1,198 @@
 // ================================================
-//  ArkFins AI Payment Portal — Frontend Logic (v1 Stub)
+//  ArkFins AI — Payment Client with Stripe Elements (v2 Production)
 // ================================================
 
-const API_BASE = '';  // Same origin
+'use strict';
 
-// ── State ──
-let currentBalance = {
-  charges: [],
-  totalCharges: 0,
-  financialAid: 0,
-  amountDue: 0
-};
-let currentStudent = null;
+let stripe = null;
+let elements = null;
+let paymentElement = null;
+let currentPayment = null;
 
-// ── Step 1: Look up student ──
-async function lookupStudent() {
-  const uin = document.getElementById('studentId').value.trim();
-  const name = document.getElementById('studentName').value.trim();
-  const email = document.getElementById('studentEmail').value.trim();
+// ── Helpers ──
 
-  if (!uin || !name || !email) {
-    alert('Please fill in all student information fields.');
-    return;
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function apiFetch(url, options = {}) {
+  const headers = window.authClient ? window.authClient.getHeaders() : { 'Content-Type': 'application/json' };
+  Object.assign(headers, options.headers || {});
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
   }
 
-  if (uin.length !== 9 || !/^\d{9}$/.test(uin)) {
-    alert('UIN must be exactly 9 digits.');
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json();
+
+  if (res.status === 401) {
+    if (window.authClient) window.authClient.logout();
+    throw new Error('Session expired. Please log in again.');
+  }
+  if (!res.ok) {
+    throw new Error(data.error?.message || data.error || 'Request failed');
+  }
+  return data;
+}
+
+// ── Stripe Init ──
+
+async function initStripe() {
+  try {
+    const res = await fetch('/api/payments/config/publishable-key');
+    if (!res.ok) { console.warn('No Stripe config endpoint — stub mode'); return; }
+    const data = await res.json();
+    if (data.publishableKey) {
+      stripe = Stripe(data.publishableKey);
+      console.log('[payment] Stripe initialized');
+    }
+  } catch (err) {
+    console.warn('[payment] Stripe init skipped:', err.message);
+  }
+}
+
+// ── Step 1: Look up balance ──
+
+async function lookupBalance() {
+  const semester = document.getElementById('semester').value;
+  if (!semester) { alert('Please select a semester.'); return; }
+
+  if (window.authClient && !window.authClient.isAuthenticated()) {
+    window.location.href = '/login.html';
     return;
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/student/${uin}?name=${encodeURIComponent(name)}`);
-    const data = await res.json();
+    const data = await apiFetch(`/api/students/me/balance?semester=${encodeURIComponent(semester)}`);
 
-    if (!res.ok) {
-      alert(data.error || 'Failed to look up student.');
-      return;
-    }
-
-    currentStudent = data.student;
-    currentBalance = {
-      charges: data.charges,
-      totalCharges: data.totalCharges,
-      financialAid: data.financialAid,
-      amountDue: data.amountDue
-    };
-
-    // Populate balance table
     const tbody = document.getElementById('balanceBody');
     tbody.innerHTML = '';
-    data.charges.forEach(charge => {
+    data.charges.forEach((c) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${charge.description}</td><td>$${charge.amount.toFixed(2)}</td>`;
+      tr.innerHTML = `<td>${escapeHtml(c.description)}</td><td>$${c.amount.toFixed(2)}</td>`;
       tbody.appendChild(tr);
     });
 
     document.getElementById('totalCharges').textContent = `$${data.totalCharges.toFixed(2)}`;
-    document.getElementById('totalAid').textContent = `-$${data.financialAid.toFixed(2)}`;
-    document.getElementById('amountDue').textContent = `$${data.amountDue.toFixed(2)}`;
+    document.getElementById('totalPaid').textContent   = `-$${data.totalPaid.toFixed(2)}`;
+    document.getElementById('amountDue').textContent    = `$${data.amountDue.toFixed(2)}`;
 
-    // Show balance card
     document.getElementById('balanceCard').classList.remove('hidden');
     document.getElementById('balanceCard').scrollIntoView({ behavior: 'smooth' });
-
   } catch (err) {
-    console.error('Lookup error:', err);
-    alert('Network error. Please make sure the server is running.');
+    alert(err.message);
   }
 }
 
-// ── Step 2: Proceed to payment ──
-function proceedToPayment() {
-  document.getElementById('paymentAmount').value = currentBalance.amountDue.toFixed(2);
-  document.getElementById('paymentCard').classList.remove('hidden');
-  document.getElementById('paymentCard').scrollIntoView({ behavior: 'smooth' });
-}
+// ── Step 2: Create PaymentIntent & mount Stripe Elements ──
 
-// ── Toggle payment method fields ──
-function togglePaymentFields() {
-  const method = document.getElementById('paymentMethod').value;
-  document.getElementById('cardFields').classList.toggle('hidden', method !== 'credit_card');
-  document.getElementById('echeckFields').classList.toggle('hidden', method !== 'echeck');
+async function proceedToPayment() {
+  const amountDue = parseFloat(document.getElementById('amountDue').textContent.replace('$', ''));
+  const semester  = document.getElementById('semester').value;
+
+  if (amountDue <= 0) { alert('No balance due for this semester.'); return; }
+
+  try {
+    const data = await apiFetch('/api/payments', {
+      method: 'POST',
+      body: JSON.stringify({ amount: amountDue, semester, method: 'CREDIT_CARD' }),
+    });
+
+    currentPayment = data;
+    document.getElementById('paymentAmountDisplay').textContent = `$${amountDue.toFixed(2)}`;
+
+    if (stripe && data.clientSecret) {
+      // Mount Stripe Payment Element
+      const appearance = {
+        theme: 'stripe',
+        variables: { colorPrimary: '#500000', fontFamily: 'Segoe UI, sans-serif' },
+      };
+      elements = stripe.elements({ clientSecret: data.clientSecret, appearance });
+      paymentElement = elements.create('payment');
+      paymentElement.mount('#payment-element');
+
+      document.getElementById('stripeFormContainer').classList.remove('hidden');
+      document.getElementById('stubFormContainer').classList.add('hidden');
+    } else {
+      // Stub mode
+      document.getElementById('stripeFormContainer').classList.add('hidden');
+      document.getElementById('stubFormContainer').classList.remove('hidden');
+    }
+
+    document.getElementById('paymentCard').classList.remove('hidden');
+    document.getElementById('paymentCard').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    alert(err.message);
+  }
 }
 
 // ── Step 3: Submit payment ──
+
 async function submitPayment() {
-  const amount = parseFloat(document.getElementById('paymentAmount').value);
-  const method = document.getElementById('paymentMethod').value;
   const agreed = document.getElementById('agreeTerms').checked;
+  if (!agreed) { alert('Please agree to the terms and conditions.'); return; }
 
-  if (!amount || amount <= 0) {
-    alert('Please enter a valid payment amount.');
-    return;
-  }
-
-  if (!method) {
-    alert('Please select a payment method.');
-    return;
-  }
-
-  if (!agreed) {
-    alert('Please agree to the terms and conditions to proceed.');
-    return;
-  }
-
-  // Basic card validation (stub mode — just check fields aren't empty)
-  if (method === 'credit_card') {
-    const cardNum = document.getElementById('cardNumber').value.trim();
-    const cardName = document.getElementById('cardName').value.trim();
-    const expiry = document.getElementById('cardExpiry').value.trim();
-    const cvv = document.getElementById('cardCvv').value.trim();
-    if (!cardNum || !cardName || !expiry || !cvv) {
-      alert('Please fill in all card details.');
-      return;
-    }
-  } else if (method === 'echeck') {
-    const routing = document.getElementById('routingNumber').value.trim();
-    const account = document.getElementById('accountNumber').value.trim();
-    if (!routing || !account) {
-      alert('Please fill in all bank account details.');
-      return;
-    }
-  }
-
-  // Show loading state
   const submitBtn = document.getElementById('submitBtn');
-  const originalText = submitBtn.textContent;
   submitBtn.disabled = true;
   submitBtn.innerHTML = '<span class="spinner"></span> Processing...';
 
   try {
-    // Simulate a brief delay for realism
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (stripe && elements) {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: { return_url: `${window.location.origin}/payment.html?success=1` },
+        redirect: 'if_required',
+      });
+      if (error) throw new Error(error.message);
 
-    const res = await fetch(`${API_BASE}/api/payment`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        studentUin: currentStudent.uin,
-        studentName: currentStudent.name,
-        amount: amount,
-        paymentMethod: method,
-        semester: document.getElementById('semester').value
-      })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.error || 'Payment failed. Please try again.');
-      submitBtn.disabled = false;
-      submitBtn.textContent = originalText;
-      return;
+      // Sync status on backend
+      if (currentPayment?.paymentId) {
+        const piId = currentPayment.stripePaymentIntentId || currentPayment.clientSecret?.split('_secret_')[0];
+        await apiFetch('/api/payments/confirm', { method: 'POST', body: JSON.stringify({ paymentIntentId: piId }) });
+      }
+    } else {
+      // Stub mode
+      await new Promise((r) => setTimeout(r, 1500));
     }
 
-    // Show confirmation
-    document.getElementById('txnId').textContent = data.transactionId;
-    document.getElementById('txnAmount').textContent = `$${parseFloat(data.amount).toFixed(2)}`;
-    document.getElementById('txnDate').textContent = new Date(data.timestamp).toLocaleString();
-    document.getElementById('txnStudent').textContent = `${data.studentName} (${data.studentUin})`;
-
-    // Hide other cards, show confirmation
-    document.getElementById('studentLookupCard').classList.add('hidden');
-    document.getElementById('balanceCard').classList.add('hidden');
-    document.getElementById('paymentCard').classList.add('hidden');
-    document.getElementById('confirmationCard').classList.remove('hidden');
-    document.getElementById('confirmationCard').scrollIntoView({ behavior: 'smooth' });
-
+    showConfirmation();
   } catch (err) {
-    console.error('Payment error:', err);
-    alert('Network error. Please make sure the server is running.');
+    alert(err.message);
     submitBtn.disabled = false;
-    submitBtn.textContent = originalText;
+    submitBtn.textContent = 'Submit Payment';
   }
 }
 
-// ── Print receipt ──
-function printReceipt() {
-  window.print();
+// ── Confirmation ──
+
+function showConfirmation() {
+  const auth = window.authClient ? window.authClient.getAuth() : null;
+
+  document.getElementById('txnId').textContent     = currentPayment?.paymentId || 'N/A';
+  document.getElementById('txnAmount').textContent  = document.getElementById('paymentAmountDisplay').textContent;
+  document.getElementById('txnDate').textContent    = new Date().toLocaleString();
+  document.getElementById('txnStudent').textContent = auth?.student
+    ? `${auth.student.firstName} ${auth.student.lastName}`
+    : 'N/A';
+
+  document.querySelectorAll('.step-card').forEach((el) => el.classList.add('hidden'));
+  document.getElementById('confirmationCard').classList.remove('hidden');
+  document.getElementById('confirmationCard').scrollIntoView({ behavior: 'smooth' });
 }
+
+function printReceipt() { window.print(); }
+
+// ── Init ──
+
+document.addEventListener('DOMContentLoaded', () => {
+  initStripe();
+
+  // If redirected back from Stripe with ?success=1
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success') === '1') {
+    document.querySelectorAll('.step-card').forEach((el) => el.classList.add('hidden'));
+    document.getElementById('confirmationCard').classList.remove('hidden');
+  }
+});

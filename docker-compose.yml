@@ -1,0 +1,52 @@
+# ArkFins AI — Local Development Stack
+# Usage: docker-compose up --build
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL ──
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arkfins
+      POSTGRES_PASSWORD: localdev123
+      POSTGRES_DB: arkfins
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arkfins"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Application ──
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 8080
+      DATABASE_URL: "postgresql://arkfins:localdev123@postgres:5432/arkfins?schema=public"
+      JWT_SECRET: "local-dev-secret-change-me"
+      JWT_EXPIRES_IN: "24h"
+      CORS_ORIGIN: "http://localhost:3000"
+      # Stripe keys (leave empty for stub mode)
+      # STRIPE_SECRET_KEY: ""
+      # STRIPE_PUBLISHABLE_KEY: ""
+      # STRIPE_WEBHOOK_SECRET: ""
+    # Run migrations then start
+    command: >
+      sh -c "npx prisma migrate deploy && node src/server.js"
+
+volumes:
+  pgdata:
