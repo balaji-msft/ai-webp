@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArkRock STEM Preschool — Tuition Payment</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="ar-header">
+    <div class="ar-container">
+      <div class="ar-brand">
+        <span class="ar-logo">🌿</span>
+        <div>
+          <span class="ar-title">ArkRock STEM Preschool</span>
+          <span class="ar-subtitle">Bellevue, WA</span>
+        </div>
+      </div>
+      <a href="https://arkrock.org/" class="ar-back-link">← Back to arkrock.org</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="ar-main">
+    <div class="ar-container">
+
+      <!-- Welcome + Info -->
+      <section class="ar-info-bar">
+        <div class="ar-info-item">
+          <strong>Monthly Tuition</strong>
+          <span>$800 / month</span>
+        </div>
+        <div class="ar-info-item">
+          <strong>Registration Fee</strong>
+          <span>$75 (one-time)</span>
+        </div>
+        <div class="ar-info-item">
+          <strong>Schedule</strong>
+          <span>Mon–Fri, 9 AM – 1 PM</span>
+        </div>
+      </section>
+
+      <!-- Auth Banner (shown when not logged in) -->
+      <div class="ar-card" id="authCard">
+        <h2>Sign In to Make a Payment</h2>
+        <p>Use your ArkRock parent account to view charges and pay securely.</p>
+
+        <!-- Tabs -->
+        <div class="ar-tabs">
+          <button class="ar-tab active" id="loginTab" onclick="showTab('login')">Sign In</button>
+          <button class="ar-tab" id="registerTab" onclick="showTab('register')">New Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form class="ar-form" id="loginForm" onsubmit="event.preventDefault(); handleLogin();">
+          <div class="ar-field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="parent@email.com" required>
+          </div>
+          <div class="ar-field">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter password" required minlength="8">
+          </div>
+          <div class="ar-error hidden" id="loginError"></div>
+          <button type="submit" class="ar-btn" id="loginBtn">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form class="ar-form hidden" id="registerForm" onsubmit="event.preventDefault(); handleRegister();">
+          <div class="ar-field-row">
+            <div class="ar-field">
+              <label for="regFirst">First Name</label>
+              <input type="text" id="regFirst" required>
+            </div>
+            <div class="ar-field">
+              <label for="regLast">Last Name</label>
+              <input type="text" id="regLast" required>
+            </div>
+          </div>
+          <div class="ar-field">
+            <label for="regUin">Student ID</label>
+            <input type="text" id="regUin" maxlength="9" required placeholder="e.g. 100000001">
+          </div>
+          <div class="ar-field">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" required>
+          </div>
+          <div class="ar-field">
+            <label for="regPassword">Password (min 8 characters)</label>
+            <input type="password" id="regPassword" required minlength="8">
+          </div>
+          <div class="ar-field">
+            <label for="regConfirm">Confirm Password</label>
+            <input type="password" id="regConfirm" required minlength="8">
+          </div>
+          <div class="ar-error hidden" id="registerError"></div>
+          <button type="submit" class="ar-btn" id="registerBtn">Create Account</button>
+        </form>
+      </div>
+
+      <!-- Payment Flow (shown after login) -->
+      <div class="hidden" id="paymentFlow">
+        <div class="ar-welcome-bar" id="welcomeBar">
+          <span id="welcomeMsg"></span>
+          <button class="ar-btn-small ar-btn-outline" onclick="doLogout()">Sign Out</button>
+        </div>
+
+        <!-- Step 1: Balance -->
+        <div class="ar-card" id="balanceCard">
+          <h2>Your Charges</h2>
+          <div class="ar-field" style="max-width: 300px;">
+            <label for="arMonth">Payment Period</label>
+            <select id="arMonth" onchange="lookupBalance()">
+              <option value="">Select month…</option>
+              <option value="March 2026" selected>March 2026</option>
+              <option value="April 2026">April 2026</option>
+              <option value="May 2026">May 2026</option>
+              <option value="June 2026">June 2026</option>
+            </select>
+          </div>
+
+          <table class="ar-table" id="chargesTable">
+            <thead>
+              <tr><th>Description</th><th>Amount</th></tr>
+            </thead>
+            <tbody id="chargesBody"></tbody>
+            <tfoot>
+              <tr><td>Total Charges</td><td id="totalCharges">—</td></tr>
+              <tr><td>Payments Applied</td><td id="totalPaid">—</td></tr>
+              <tr class="ar-total-row"><td>Amount Due</td><td id="amountDue">—</td></tr>
+            </tfoot>
+          </table>
+
+          <button class="ar-btn" id="payBtn" onclick="startPayment()" disabled>
+            Pay Now
+          </button>
+        </div>
+
+        <!-- Step 2: Payment -->
+        <div class="ar-card hidden" id="paymentCard">
+          <h2>Payment Details</h2>
+          <p class="ar-pay-summary">
+            Paying: <strong id="payAmount"></strong>
+          </p>
+
+          <!-- Payment Method Selector (ACH default for preschool) -->
+          <div style="margin-bottom: 20px;">
+            <label style="font-weight: 600; margin-bottom: 8px; display: block;">Payment Method</label>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <label style="flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #2D6A4F; border-radius: 8px; cursor: pointer; background: #f0faf4;">
+                <input type="radio" name="arPayMethod" value="ACH" checked>
+                <div>
+                  <strong>Bank Account (ACH)</strong>
+                  <div style="font-size: 0.8rem; color: #666;">Recommended · Save on fees</div>
+                </div>
+              </label>
+              <label style="flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer;">
+                <input type="radio" name="arPayMethod" value="CREDIT_CARD">
+                <div>
+                  <strong>Credit / Debit Card</strong>
+                  <div style="font-size: 0.8rem; color: #888;">Visa, Mastercard, Amex</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Stripe Elements container -->
+          <div id="payment-element" class="ar-stripe-container"></div>
+
+          <!-- Stub fallback -->
+          <div id="stubPayment" class="hidden">
+            <div class="ar-stub-notice">
+              Demo Mode — no real card required
+            </div>
+            <div class="ar-field">
+              <label>Card Number</label>
+              <input type="text" value="4242 4242 4242 4242" readonly class="ar-readonly">
+            </div>
+            <div class="ar-field-row">
+              <div class="ar-field">
+                <label>Expiry</label>
+                <input type="text" value="12/28" readonly class="ar-readonly">
+              </div>
+              <div class="ar-field">
+                <label>CVC</label>
+                <input type="text" value="123" readonly class="ar-readonly">
+              </div>
+            </div>
+          </div>
+
+          <div class="ar-btn-row">
+            <button class="ar-btn ar-btn-outline" onclick="cancelPayment()">Cancel</button>
+            <button class="ar-btn" id="submitPayBtn" onclick="submitPayment()">Confirm & Pay</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Confirmation -->
+        <div class="ar-card hidden" id="confirmCard">
+          <div class="ar-success">
+            <div class="ar-check">✓</div>
+            <h2>Payment Successful!</h2>
+            <p id="confirmMsg"></p>
+            <p class="ar-receipt-id">Receipt: <span id="receiptId"></span></p>
+            <button class="ar-btn" onclick="resetPayment()">Make Another Payment</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Powered By -->
+      <div class="ar-powered">
+        Secure payments by <a href="/">ArkFins AI</a> · <a href="https://stripe.com" target="_blank">Stripe</a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="ar-footer">
+    <div class="ar-container">
+      <p>ArkRock STEM Preschool · 14434 NE 8th St, Bellevue, WA 98007 · <a href="tel:4252331086">425-233-1086</a></p>
+      <p class="ar-footer-sub">© 2026 ArkRock Academy. Payments processed securely by ArkFins AI.</p>
+    </div>
+  </footer>
+
+  <script src="/js/auth.js"></script>
+  <script>
+    // ── State ──
+    let currentPayment = null;
+    let stripe = null;
+    const TENANT = 'arkrock';
+
+    // ── Auth Tabs ──
+    function showTab(tab) {
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+      document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+    }
+
+    // ── Check auth on load ──
+    function checkAuth() {
+      if (window.authClient && window.authClient.isAuthenticated()) {
+        const auth = window.authClient.getAuth();
+        document.getElementById('authCard').classList.add('hidden');
+        document.getElementById('paymentFlow').classList.remove('hidden');
+        const name = auth.student?.firstName || auth.student?.email || 'Parent';
+        document.getElementById('welcomeMsg').textContent = 'Welcome, ' + name + '!';
+        lookupBalance();
+      }
+    }
+
+    // ── Login ──
+    async function handleLogin() {
+      const btn = document.getElementById('loginBtn');
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      try {
+        const data = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value,
+          }),
+        });
+        window.authClient.setAuth({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          student: data.student,
+        });
+        checkAuth();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    }
+
+    // ── Register ──
+    async function handleRegister() {
+      const btn = document.getElementById('registerBtn');
+      const errEl = document.getElementById('registerError');
+      errEl.classList.add('hidden');
+      const pw = document.getElementById('regPassword').value;
+      if (pw !== document.getElementById('regConfirm').value) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Creating account…';
+      try {
+        const data = await apiFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            uin: document.getElementById('regUin').value,
+            email: document.getElementById('regEmail').value,
+            password: pw,
+            firstName: document.getElementById('regFirst').value,
+            lastName: document.getElementById('regLast').value,
+          }),
+        });
+        window.authClient.setAuth({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          student: data.student,
+        });
+        checkAuth();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    }
+
+    function doLogout() {
+      if (window.authClient) window.authClient.clearAuth();
+      document.getElementById('authCard').classList.remove('hidden');
+      document.getElementById('paymentFlow').classList.add('hidden');
+    }
+
+    // ── API helper ──
+    async function apiFetch(url, opts = {}) {
+      const headers = window.authClient ? window.authClient.getHeaders() : { 'Content-Type': 'application/json' };
+      headers['X-Tenant-Slug'] = TENANT;
+      Object.assign(headers, opts.headers || {});
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json();
+      if (res.status === 401) { doLogout(); throw new Error('Session expired.'); }
+      if (!res.ok) throw new Error(data.error?.message || 'Request failed');
+      return data;
+    }
+
+    // ── Step 1: Balance ──
+    async function lookupBalance() {
+      const period = document.getElementById('arMonth').value;
+      if (!period) return;
+      try {
+        const data = await apiFetch('/api/students/me/balance?semester=' + encodeURIComponent(period));
+        const tbody = document.getElementById('chargesBody');
+        tbody.innerHTML = '';
+        data.charges.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td>' + c.description + '</td><td>$' + c.amount.toFixed(2) + '</td>';
+          tbody.appendChild(tr);
+        });
+        document.getElementById('totalCharges').textContent = '$' + data.totalCharges.toFixed(2);
+        document.getElementById('totalPaid').textContent = '-$' + data.totalPaid.toFixed(2);
+        document.getElementById('amountDue').textContent = '$' + data.amountDue.toFixed(2);
+        document.getElementById('payBtn').disabled = data.amountDue <= 0;
+      } catch (err) {
+        console.error('Balance lookup failed:', err.message);
+      }
+    }
+
+    // ── Step 2: Payment ──
+    async function startPayment() {
+      const amount = parseFloat(document.getElementById('amountDue').textContent.replace('$', ''));
+      if (!amount || amount <= 0) return;
+      try {
+        const selectedMethod = document.querySelector('input[name="arPayMethod"]:checked')?.value || 'ACH';
+        const data = await apiFetch('/api/payments', {
+          method: 'POST',
+          body: JSON.stringify({
+            amount,
+            method: selectedMethod,
+            semester: document.getElementById('arMonth').value,
+            description: 'ArkRock tuition payment',
+          }),
+        });
+        currentPayment = data;
+        document.getElementById('payAmount').textContent = '$' + amount.toFixed(2);
+        document.getElementById('balanceCard').classList.add('hidden');
+        document.getElementById('paymentCard').classList.remove('hidden');
+
+        if (data.clientSecret && data.clientSecret.startsWith('pi_stub')) {
+          document.getElementById('stubPayment').classList.remove('hidden');
+        }
+      } catch (err) {
+        alert('Payment error: ' + err.message);
+      }
+    }
+
+    async function submitPayment() {
+      const btn = document.getElementById('submitPayBtn');
+      btn.disabled = true;
+      btn.textContent = 'Processing…';
+      try {
+        const data = await apiFetch('/api/payments/confirm', {
+          method: 'POST',
+          body: JSON.stringify({ paymentId: currentPayment.paymentId }),
+        });
+        document.getElementById('paymentCard').classList.add('hidden');
+        document.getElementById('confirmCard').classList.remove('hidden');
+        document.getElementById('confirmMsg').textContent =
+          '$' + (data.amount / 100).toFixed(2) + ' paid successfully.';
+        document.getElementById('receiptId').textContent = data.paymentId || currentPayment.paymentId;
+      } catch (err) {
+        alert('Confirmation failed: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Confirm & Pay';
+      }
+    }
+
+    function cancelPayment() {
+      document.getElementById('paymentCard').classList.add('hidden');
+      document.getElementById('balanceCard').classList.remove('hidden');
+    }
+
+    function resetPayment() {
+      document.getElementById('confirmCard').classList.add('hidden');
+      document.getElementById('balanceCard').classList.remove('hidden');
+      lookupBalance();
+    }
+
+    // ── Init ──
+    checkAuth();
+  </script>
+</body>
+</html>

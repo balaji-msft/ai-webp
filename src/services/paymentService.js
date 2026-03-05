@@ -73,17 +73,24 @@ class PaymentService {
     if (!amount || amount <= 0) throw new BadRequestError('Payment amount must be positive');
     if (amount > 100000) throw new BadRequestError('Payment amount exceeds maximum');
 
-    // Create Stripe PaymentIntent
+    // Look up tenant for Stripe Connect details
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
+
+    // Create Stripe PaymentIntent (card or ACH)
     const stripeResult = await stripeService.createPaymentIntent({
       amount,
+      method: method || 'CREDIT_CARD',
       metadata: {
         studentId,
         studentUin: student.uin,
         studentEmail: student.email,
         tenantId,
         semester,
+        paymentMethod: method || 'CREDIT_CARD',
       },
       idempotencyKey,
+      connectedAccountId: tenant?.stripeConnectedAccountId || undefined,
+      applicationFeeAmount: tenant?.stripeConnectedAccountId ? amount * 0.01 : undefined, // 1% platform fee
     });
 
     // Create payment record in DB (status: PENDING)

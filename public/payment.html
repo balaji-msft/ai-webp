@@ -87,6 +87,27 @@
             <strong id="paymentAmountDisplay">$0.00</strong>
           </div>
 
+          <!-- Payment Method Selector -->
+          <div class="payment-method-selector" style="margin-bottom: 1.5rem;">
+            <label style="font-weight: 600; margin-bottom: 8px; display: block;">Payment Method</label>
+            <div style="display: flex; gap: 12px;">
+              <label class="method-option" style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; transition: border-color 0.2s;">
+                <input type="radio" name="paymentMethod" value="CREDIT_CARD" checked onchange="onMethodChange()">
+                <div>
+                  <strong>Credit / Debit Card</strong>
+                  <div style="font-size: 0.8rem; color: #888;">Visa, Mastercard, Amex</div>
+                </div>
+              </label>
+              <label class="method-option" style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer; transition: border-color 0.2s;">
+                <input type="radio" name="paymentMethod" value="ACH" onchange="onMethodChange()">
+                <div>
+                  <strong>Bank Account (ACH)</strong>
+                  <div style="font-size: 0.8rem; color: #888;">Lower fees • 4-5 business days</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <!-- Stripe Elements container (real mode) -->
           <div id="stripeFormContainer" class="hidden">
             <div id="payment-element" style="margin-bottom: 1.5rem;">

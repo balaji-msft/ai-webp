@@ -41,8 +41,23 @@ router.post('/stripe', async (req, res) => {
           paymentIntentId: pi.id,
           error: pi.last_payment_error?.message,
         });
-        // Update payment status to FAILED
         await paymentService.confirmPayment(pi.id);
+        break;
+      }
+
+      // ACH-specific events
+      case 'payment_intent.processing': {
+        // ACH payments go through a 'processing' state (4-5 business days)
+        const pi = event.data.object;
+        log.info('ACH payment processing via webhook', { paymentIntentId: pi.id });
+        await paymentService.confirmPayment(pi.id);
+        break;
+      }
+
+      case 'payment_intent.requires_action': {
+        // ACH micro-deposit verification pending
+        const pi = event.data.object;
+        log.info('ACH payment requires action (micro-deposit)', { paymentIntentId: pi.id });
         break;
       }
 

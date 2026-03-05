@@ -133,10 +133,10 @@
       btn.textContent = 'Signing in...';
 
       try {
-        await window.authClient.login(
-          document.getElementById('loginEmail').value,
-          document.getElementById('loginPassword').value
-        );
+        await window.authClient.login({
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPassword').value,
+        });
         window.location.href = '/payment.html';
       } catch (err) {
         errEl.textContent = err.message;

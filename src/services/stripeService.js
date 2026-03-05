@@ -41,22 +41,54 @@ class StripeService {
   /**
    * Create a PaymentIntent.
    * Frontend uses the client_secret to confirm payment via Stripe Elements.
+   * @param {object} opts
+   * @param {number} opts.amount – Amount in dollars
+   * @param {string} [opts.currency='usd']
+   * @param {string} [opts.method='CREDIT_CARD'] – CREDIT_CARD | ACH
+   * @param {object} [opts.metadata]
+   * @param {string} [opts.idempotencyKey]
+   * @param {string} [opts.connectedAccountId] – Stripe Connect destination
+   * @param {number} [opts.applicationFeeAmount] – Platform fee in dollars
    */
-  async createPaymentIntent({ amount, currency = 'usd', metadata = {}, idempotencyKey }) {
+  async createPaymentIntent({ amount, currency = 'usd', method = 'CREDIT_CARD', metadata = {}, idempotencyKey, connectedAccountId, applicationFeeAmount }) {
     if (!this.#stripe) {
-      return this.#stubPaymentIntent(amount, currency, metadata);
+      return this.#stubPaymentIntent(amount, currency, metadata, method);
     }
 
     try {
+      // Choose payment method types based on method
+      const paymentMethodTypes = method === 'ACH'
+        ? ['us_bank_account']
+        : ['card'];
+
+      const params = {
+        amount: Math.round(amount * 100), // Stripe uses cents
+        currency,
+        payment_method_types: paymentMethodTypes,
+        metadata,
+        description: `ArkFins AI tuition payment — ${metadata.semester || 'N/A'}`,
+        receipt_email: metadata.studentEmail || undefined,
+      };
+
+      // ACH-specific: enable Financial Connections for instant bank verification
+      if (method === 'ACH') {
+        params.payment_method_options = {
+          us_bank_account: {
+            financial_connections: { permissions: ['payment_method'] },
+          },
+        };
+      }
+
+      // Stripe Connect: route funds to connected account
+      if (connectedAccountId) {
+        params.transfer_data = { destination: connectedAccountId };
+        if (applicationFeeAmount) {
+          params.application_fee_amount = Math.round(applicationFeeAmount * 100);
+        }
+      }
+
       const paymentIntent = await this.#stripe.paymentIntents.create(
-        {
-          amount: Math.round(amount * 100), // Stripe uses cents
-          currency,
-          automatic_payment_methods: { enabled: true },
-          metadata,
-          description: `ArkFins AI tuition payment — ${metadata.semester || 'N/A'}`,
-          receipt_email: metadata.studentEmail || undefined,
-        },
+        params,
         { idempotencyKey }
       );
 
@@ -150,14 +182,15 @@ class StripeService {
 
   // ── Stub mode (no Stripe key) ──
 
-  #stubPaymentIntent(amount, currency, metadata) {
+  #stubPaymentIntent(amount, currency, metadata, method = 'CREDIT_CARD') {
     const id = `pi_stub_${Date.now().toString(36)}`;
-    log.info('[STUB] PaymentIntent created', { id, amount });
+    log.info('[STUB] PaymentIntent created', { id, amount, method });
     return {
       paymentIntentId: id,
       clientSecret: `${id}_secret_stub`,
-      status: 'requires_payment_method',
+      status: method === 'ACH' ? 'requires_action' : 'requires_payment_method',
       amount,
+      method,
     };
   }
 

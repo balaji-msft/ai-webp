@@ -10,11 +10,19 @@ const { authService } = require('../services/authService');
 const { getClient } = require('../config/database');
 
 /**
- * Resolve tenant ID from header or fall back to the first active tenant.
+ * Resolve tenant ID from header, slug query param, or fall back to first active.
  */
 async function resolveTenantId(req) {
   const header = req.headers['x-tenant-id'];
   if (header) return header;
+
+  // Support ?tenant=slug for branded portals (e.g. /arkrock/?tenant=arkrock)
+  const slug = req.query.tenant || req.headers['x-tenant-slug'];
+  if (slug) {
+    const prisma = getClient();
+    const tenant = await prisma.tenant.findFirst({ where: { slug, active: true }, select: { id: true } });
+    if (tenant) return tenant.id;
+  }
 
   const prisma = getClient();
   const tenant = await prisma.tenant.findFirst({ where: { active: true }, select: { id: true } });

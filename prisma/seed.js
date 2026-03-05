@@ -93,6 +93,87 @@ async function main() {
   console.log('Seed complete.');
   console.log('  Admin:   admin@arkfins.ai / admin123!');
   console.log('  Student: jsmith@arkfins.ai / student123!  (UIN 123456789)');
+
+  // ════════════════════════════════════════════════
+  //  ArkRock STEM Preschool Tenant
+  // ════════════════════════════════════════════════
+  const arkrock = await prisma.tenant.upsert({
+    where: { slug: 'arkrock' },
+    update: {},
+    create: {
+      name: 'ArkRock STEM Preschool',
+      slug: 'arkrock',
+      domain: 'arkrock.org',
+      active: true,
+    },
+  });
+
+  // ── ArkRock Admin ──
+  const arAdminHash = await bcrypt.hash('arkrock-admin!', 12);
+  await prisma.user.upsert({
+    where: { email_tenantId: { email: 'admin@arkrock.org', tenantId: arkrock.id } },
+    update: {},
+    create: {
+      email: 'admin@arkrock.org',
+      passwordHash: arAdminHash,
+      firstName: 'ArkRock',
+      lastName: 'Admin',
+      role: 'ADMIN',
+      tenantId: arkrock.id,
+    },
+  });
+
+  // ── Sample Parent / Student ──
+  const parentHash = await bcrypt.hash('parent123!', 12);
+  const arStudent = await prisma.student.upsert({
+    where: { email_tenantId: { email: 'parent@arkrock.org', tenantId: arkrock.id } },
+    update: {},
+    create: {
+      uin: '100000001',
+      email: 'parent@arkrock.org',
+      passwordHash: parentHash,
+      firstName: 'Sarah',
+      lastName: 'Johnson',
+      classification: 'FRESHMAN',
+      tenantId: arkrock.id,
+    },
+  });
+
+  // ── ArkRock Charge Templates ──
+  const arTemplates = [
+    { code: 'AR_TUITION',    description: 'Monthly Tuition (Mon–Fri)',   amount: 800.00, category: 'Tuition' },
+    { code: 'AR_MATERIALS',  description: 'Learning Materials & Supplies', amount: 50.00,  category: 'Fees' },
+    { code: 'AR_SNACKS',     description: 'Healthy Snacks Program',       amount: 35.00,  category: 'Fees' },
+  ];
+
+  for (const t of arTemplates) {
+    await prisma.chargeTemplate.upsert({
+      where: { code: t.code },
+      update: {},
+      create: { ...t, tenantId: arkrock.id },
+    });
+  }
+
+  // ── ArkRock Charges for March 2026 ──
+  const arExisting = await prisma.studentCharge.count({
+    where: { studentId: arStudent.id, semester: 'March 2026' },
+  });
+
+  if (arExisting === 0) {
+    await prisma.studentCharge.createMany({
+      data: arTemplates.map((t) => ({
+        studentId: arStudent.id,
+        description: t.description,
+        amount: t.amount,
+        semester: 'March 2026',
+      })),
+    });
+  }
+
+  console.log('\n  ArkRock STEM Preschool:');
+  console.log('  Admin:  admin@arkrock.org / arkrock-admin!');
+  console.log('  Parent: parent@arkrock.org / parent123!  (ID 100000001)');
+  console.log('  Charges: $885.00 for March 2026');
 }
 
 main()

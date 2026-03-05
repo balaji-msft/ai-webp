@@ -103,3 +103,6 @@ const authClient = {
     window.location.href = '/login.html';
   },
 };
+
+// Expose globally for inline scripts
+window.authClient = authClient;

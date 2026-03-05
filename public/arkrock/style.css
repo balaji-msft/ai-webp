@@ -1,0 +1,438 @@
+/* ================================================
+   ArkRock STEM Preschool — Payment Portal Theme
+   Colors: Forest Green #2D6A4F, Cream #FEFAE0, Earth #606C38
+   ================================================ */
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  background: #f8f9f3;
+  line-height: 1.6;
+}
+
+a { color: #2D6A4F; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.hidden { display: none !important; }
+
+/* ── Header ── */
+.ar-header {
+  background: linear-gradient(135deg, #2D6A4F 0%, #40916C 100%);
+  color: #fff;
+  padding: 16px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.ar-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.ar-header .ar-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ar-logo {
+  font-size: 2rem;
+}
+
+.ar-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  display: block;
+}
+
+.ar-subtitle {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  display: block;
+}
+
+.ar-back-link {
+  color: rgba(255,255,255,0.9);
+  font-size: 0.9rem;
+  text-decoration: none;
+  padding: 6px 14px;
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.ar-back-link:hover {
+  background: rgba(255,255,255,0.15);
+  text-decoration: none;
+}
+
+/* ── Main ── */
+.ar-main {
+  padding: 30px 0 60px;
+  min-height: calc(100vh - 200px);
+}
+
+/* ── Info Bar ── */
+.ar-info-bar {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+
+.ar-info-item {
+  background: #fff;
+  border: 1px solid #e0e0d1;
+  border-radius: 10px;
+  padding: 16px 24px;
+  text-align: center;
+  flex: 1;
+  min-width: 180px;
+  max-width: 250px;
+}
+
+.ar-info-item strong {
+  display: block;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #2D6A4F;
+  margin-bottom: 4px;
+}
+
+.ar-info-item span {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+/* ── Cards ── */
+.ar-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 1px solid #e8e8dc;
+}
+
+.ar-card h2 {
+  font-size: 1.3rem;
+  color: #2D6A4F;
+  margin-bottom: 6px;
+}
+
+.ar-card p {
+  color: #666;
+  margin-bottom: 20px;
+}
+
+/* ── Tabs ── */
+.ar-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #e0e0d1;
+}
+
+.ar-tab {
+  flex: 1;
+  padding: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #888;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+}
+
+.ar-tab.active {
+  color: #2D6A4F;
+  border-bottom-color: #2D6A4F;
+}
+
+.ar-tab:hover {
+  color: #2D6A4F;
+}
+
+/* ── Forms ── */
+.ar-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ar-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #555;
+}
+
+.ar-field input,
+.ar-field select {
+  padding: 12px 14px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.ar-field input:focus,
+.ar-field select:focus {
+  outline: none;
+  border-color: #2D6A4F;
+  box-shadow: 0 0 0 3px rgba(45,106,79,0.1);
+}
+
+.ar-field-row {
+  display: flex;
+  gap: 16px;
+}
+
+.ar-field-row .ar-field {
+  flex: 1;
+}
+
+.ar-readonly {
+  background: #f5f5f0;
+  color: #888;
+}
+
+/* ── Buttons ── */
+.ar-btn {
+  padding: 14px 28px;
+  background: #2D6A4F;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  width: 100%;
+}
+
+.ar-btn:hover {
+  background: #1B4332;
+}
+
+.ar-btn:active {
+  transform: scale(0.98);
+}
+
+.ar-btn:disabled {
+  background: #aaa;
+  cursor: not-allowed;
+}
+
+.ar-btn-outline {
+  background: transparent;
+  color: #2D6A4F;
+  border: 2px solid #2D6A4F;
+  width: auto;
+}
+
+.ar-btn-outline:hover {
+  background: #2D6A4F;
+  color: #fff;
+}
+
+.ar-btn-small {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  width: auto;
+}
+
+.ar-btn-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ar-btn-row .ar-btn { flex: 1; }
+.ar-btn-row .ar-btn-outline { flex: 0; white-space: nowrap; }
+
+/* ── Error / Success ── */
+.ar-error {
+  background: #ffeef0;
+  color: #c0392b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border-left: 4px solid #e74c3c;
+}
+
+.ar-success {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.ar-check {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  background: #2D6A4F;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ar-success h2 {
+  color: #2D6A4F;
+  margin-bottom: 8px;
+}
+
+.ar-receipt-id {
+  font-size: 0.85rem;
+  color: #999;
+  margin-top: 8px;
+}
+
+/* ── Welcome Bar ── */
+.ar-welcome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #e8f5e9;
+  padding: 12px 20px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+  font-weight: 500;
+  color: #2D6A4F;
+}
+
+/* ── Table ── */
+.ar-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+}
+
+.ar-table th,
+.ar-table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.ar-table th {
+  background: #f8f9f3;
+  font-weight: 600;
+  color: #555;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ar-table td:last-child,
+.ar-table th:last-child {
+  text-align: right;
+}
+
+.ar-table tfoot td {
+  font-weight: 500;
+  color: #555;
+}
+
+.ar-total-row td {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #2D6A4F;
+  border-top: 2px solid #2D6A4F;
+}
+
+/* ── Stripe container ── */
+.ar-stripe-container {
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin: 16px 0;
+  min-height: 60px;
+}
+
+.ar-stub-notice {
+  background: #fff3cd;
+  color: #856404;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  text-align: center;
+  border: 1px solid #ffc107;
+}
+
+.ar-pay-summary {
+  font-size: 1.1rem;
+  margin-bottom: 16px;
+}
+
+/* ── Powered By ── */
+.ar-powered {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 0.8rem;
+  color: #999;
+}
+
+.ar-powered a {
+  color: #888;
+  text-decoration: underline;
+}
+
+/* ── Footer ── */
+.ar-footer {
+  background: #2D6A4F;
+  color: rgba(255,255,255,0.9);
+  padding: 20px 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.ar-footer a {
+  color: #fff;
+}
+
+.ar-footer-sub {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .ar-header .ar-container {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+  .ar-info-bar {
+    flex-direction: column;
+    align-items: center;
+  }
+  .ar-info-item { max-width: none; width: 100%; }
+  .ar-field-row { flex-direction: column; }
+  .ar-card { padding: 20px; }
+  .ar-btn-row { flex-direction: column; }
+  .ar-btn-row .ar-btn-outline { width: 100%; }
+}

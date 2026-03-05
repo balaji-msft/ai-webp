@@ -30,7 +30,8 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", 'https://js.stripe.com'],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://js.stripe.com'],
+        scriptSrcAttr: ["'unsafe-inline'"],  // Allow onclick/onsubmit handlers
         frameSrc: ["'self'", 'https://js.stripe.com', 'https://hooks.stripe.com'],
         connectSrc: ["'self'", 'https://api.stripe.com'],
         styleSrc: ["'self'", "'unsafe-inline'"],  // Needed for inline styles

@@ -88,16 +88,31 @@ async function lookupBalance() {
 
 // ── Step 2: Create PaymentIntent & mount Stripe Elements ──
 
+function getSelectedMethod() {
+  const radio = document.querySelector('input[name="paymentMethod"]:checked');
+  return radio ? radio.value : 'CREDIT_CARD';
+}
+
+function onMethodChange() {
+  // Reset payment card if already showing
+  const paymentCard = document.getElementById('paymentCard');
+  if (!paymentCard.classList.contains('hidden')) {
+    // Re-initiate with new method
+    proceedToPayment();
+  }
+}
+
 async function proceedToPayment() {
   const amountDue = parseFloat(document.getElementById('amountDue').textContent.replace('$', ''));
   const semester  = document.getElementById('semester').value;
+  const method    = getSelectedMethod();
 
   if (amountDue <= 0) { alert('No balance due for this semester.'); return; }
 
   try {
     const data = await apiFetch('/api/payments', {
       method: 'POST',
-      body: JSON.stringify({ amount: amountDue, semester, method: 'CREDIT_CARD' }),
+      body: JSON.stringify({ amount: amountDue, semester, method }),
     });
 
     currentPayment = data;
