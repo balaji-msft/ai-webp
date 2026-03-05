@@ -1,0 +1,6 @@
+Create a simple web payment application
+ - Create a dummy University Webpage
+ - Add Web payment
+   - Student can make the payments
+ - For v1, just create test stub, so that process will be smooth
+ 

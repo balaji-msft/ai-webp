@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArkFins AI - Make Payment</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-brand">
+        <span class="nav-logo">AF</span>
+        <span class="nav-title">ArkFins AI</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="payment.html" class="active">Make Payment</a></li>
+        <li><a href="index.html#academics">Academics</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Payment Section -->
+  <section class="payment-section">
+    <div class="container">
+      <div class="payment-wrapper">
+        <div class="payment-header">
+          <h1>Student Payment Portal</h1>
+          <p>Pay your tuition, fees, and other charges securely.</p>
+          <p class="test-badge">&#9888; TEST MODE — No real charges will be made</p>
+        </div>
+
+        <!-- Student Lookup -->
+        <div class="payment-card" id="studentLookupCard">
+          <h2>Step 1: Student Information</h2>
+          <form id="studentForm" class="payment-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="studentId">Student UIN</label>
+                <input type="text" id="studentId" placeholder="e.g., 123456789" maxlength="9" required>
+              </div>
+              <div class="form-group">
+                <label for="studentName">Full Name</label>
+                <input type="text" id="studentName" placeholder="e.g., John Smith" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="studentEmail">Student Email</label>
+                <input type="email" id="studentEmail" placeholder="e.g., jsmith@arkfins.ai" required>
+              </div>
+              <div class="form-group">
+                <label for="semester">Semester</label>
+                <select id="semester" required>
+                  <option value="">Select Semester</option>
+                  <option value="Spring 2026" selected>Spring 2026</option>
+                  <option value="Summer 2026">Summer 2026</option>
+                  <option value="Fall 2026">Fall 2026</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="lookupStudent()">Look Up Balance</button>
+          </form>
+        </div>
+
+        <!-- Balance Display (hidden initially) -->
+        <div class="payment-card hidden" id="balanceCard">
+          <h2>Step 2: Review Balance</h2>
+          <div class="balance-details">
+            <table class="fees-table" id="balanceTable">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody id="balanceBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div class="balance-summary">
+            <div class="balance-row">
+              <span>Total Charges:</span>
+              <span id="totalCharges">$0.00</span>
+            </div>
+            <div class="balance-row">
+              <span>Financial Aid / Scholarships:</span>
+              <span id="totalAid" class="text-success">-$0.00</span>
+            </div>
+            <div class="balance-row balance-total">
+              <span>Amount Due:</span>
+              <span id="amountDue">$0.00</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="proceedToPayment()">Proceed to Payment</button>
+        </div>
+
+        <!-- Payment Form (hidden initially) -->
+        <div class="payment-card hidden" id="paymentCard">
+          <h2>Step 3: Payment Details</h2>
+          <form id="paymentForm" class="payment-form">
+            <div class="form-group">
+              <label for="paymentAmount">Payment Amount ($)</label>
+              <input type="number" id="paymentAmount" step="0.01" min="1" required>
+              <small>You may pay the full balance or a partial amount.</small>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethod">Payment Method</label>
+              <select id="paymentMethod" required onchange="togglePaymentFields()">
+                <option value="">Select Method</option>
+                <option value="credit_card" selected>Credit / Debit Card</option>
+                <option value="echeck">E-Check (Bank Account)</option>
+              </select>
+            </div>
+
+            <!-- Credit Card Fields -->
+            <div id="cardFields">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cardNumber">Card Number</label>
+                  <input type="text" id="cardNumber" placeholder="4111 1111 1111 1111" maxlength="19">
+                </div>
+                <div class="form-group">
+                  <label for="cardName">Name on Card</label>
+                  <input type="text" id="cardName" placeholder="John Smith">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cardExpiry">Expiration</label>
+                  <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5">
+                </div>
+                <div class="form-group">
+                  <label for="cardCvv">CVV</label>
+                  <input type="text" id="cardCvv" placeholder="123" maxlength="4">
+                </div>
+              </div>
+            </div>
+
+            <!-- E-Check Fields (hidden initially) -->
+            <div id="echeckFields" class="hidden">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="routingNumber">Routing Number</label>
+                  <input type="text" id="routingNumber" placeholder="021000021" maxlength="9">
+                </div>
+                <div class="form-group">
+                  <label for="accountNumber">Account Number</label>
+                  <input type="text" id="accountNumber" placeholder="123456789">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="accountType">Account Type</label>
+                <select id="accountType">
+                  <option value="checking">Checking</option>
+                  <option value="savings">Savings</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="agreeTerms" required>
+                I agree to the <a href="#" class="link">payment terms and conditions</a>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-lg" onclick="submitPayment()" id="submitBtn">
+              Submit Payment
+            </button>
+          </form>
+        </div>
+
+        <!-- Confirmation (hidden initially) -->
+        <div class="payment-card hidden" id="confirmationCard">
+          <div class="confirmation-content">
+            <div class="confirmation-icon">&#10003;</div>
+            <h2>Payment Successful!</h2>
+            <div class="confirmation-details">
+              <p><strong>Transaction ID:</strong> <span id="txnId"></span></p>
+              <p><strong>Amount Paid:</strong> <span id="txnAmount"></span></p>
+              <p><strong>Date:</strong> <span id="txnDate"></span></p>
+              <p><strong>Student:</strong> <span id="txnStudent"></span></p>
+              <p><strong>Status:</strong> <span class="status-badge status-success">Approved</span></p>
+            </div>
+            <p class="confirmation-note">
+              A confirmation email has been sent to your student email address.
+              Please allow 1-2 business days for the payment to reflect on your account.
+            </p>
+            <div class="confirmation-actions">
+              <button class="btn btn-secondary" onclick="printReceipt()">Print Receipt</button>
+              <a href="index.html" class="btn btn-primary">Return to Home</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <span class="nav-logo">AF</span>
+          <p>ArkFins AI<br>College Station, TX 77843</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="payment.html">Make Payment</a>
+          <a href="index.html#academics">Academics</a>
+          <a href="index.html#contact">Contact</a>
+        </div>
+        <div class="footer-note">
+          <p>&copy; 2026 ArkFins AI. All rights reserved.</p>
+          <p class="test-badge">&#9888; v1 Test Stub — No real transactions are processed</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/payment.js"></script>
+</body>
+</html>
