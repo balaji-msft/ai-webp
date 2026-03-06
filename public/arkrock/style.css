@@ -388,6 +388,77 @@ a:hover { text-decoration: underline; }
 }
 
 /* ── Powered By ── */
+/* ACH Info */
+.ar-ach-info {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: #f0faf4;
+  border-left: 4px solid #2D6A4F;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.ar-ach-info p { margin: 0 0 8px; }
+.ar-ach-info ul { margin: 0; padding-left: 20px; }
+.ar-ach-info li { margin-bottom: 4px; }
+
+/* Payment History */
+.ar-btn-sm {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  background: #2D6A4F;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+.ar-btn-sm:hover { background: #1B4332; }
+
+.ar-table-wrap {
+  overflow-x: auto;
+}
+.ar-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.ar-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #f0faf4;
+  border-bottom: 2px solid #2D6A4F;
+  color: #1B4332;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ar-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.ar-table tr:hover td {
+  background: #f8fdf9;
+}
+.ar-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.ar-status-succeeded { background: #d4edda; color: #155724; }
+.ar-status-pending { background: #fff3cd; color: #856404; }
+.ar-status-processing { background: #cce5ff; color: #004085; }
+.ar-status-failed { background: #f8d7da; color: #721c24; }
+.ar-status-refunded { background: #e2e3e5; color: #383d41; }
+.ar-method-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  background: #e9ecef;
+  color: #495057;
+}
+
 .ar-powered {
   text-align: center;
   margin-top: 30px;
@@ -419,6 +490,89 @@ a:hover { text-decoration: underline; }
   opacity: 0.7;
 }
 
+/* ── Saved Cards ── */
+.ar-saved-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border: 1px solid #e0e0d1;
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 10px;
+  transition: box-shadow 0.2s;
+}
+
+.ar-saved-card:hover {
+  box-shadow: 0 2px 8px rgba(45, 106, 79, 0.12);
+}
+
+.ar-saved-card-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ar-card-brand {
+  background: linear-gradient(135deg, #2D6A4F, #40916C);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.ar-card-number {
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+  letter-spacing: 1.5px;
+}
+
+.ar-card-exp {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.ar-btn-delete {
+  background: none;
+  border: 1px solid #ddd;
+  color: #c0392b;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+
+.ar-btn-delete:hover {
+  background: #fde8e8;
+  border-color: #c0392b;
+}
+
+.ar-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.ar-select:focus {
+  outline: none;
+  border-color: #2D6A4F;
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.1);
+}
+
 /* ── Responsive ── */
 @media (max-width: 600px) {
   .ar-header .ar-container {
@@ -435,4 +589,5 @@ a:hover { text-decoration: underline; }
   .ar-card { padding: 20px; }
   .ar-btn-row { flex-direction: column; }
   .ar-btn-row .ar-btn-outline { width: 100%; }
+  .ar-saved-card-info { gap: 10px; flex-wrap: wrap; }
 }

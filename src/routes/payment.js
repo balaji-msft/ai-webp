@@ -22,6 +22,7 @@ router.post('/', authenticate, paymentLimiter, validate(initiatePaymentSchema), 
       amount: req.body.amount,
       semester: req.body.semester,
       method: req.body.method,
+      savedCardId: req.body.savedCardId,
       idempotencyKey: req.body.idempotencyKey,
     });
 

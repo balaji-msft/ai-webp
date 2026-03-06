@@ -16,6 +16,7 @@ const paymentRoutes = require('./routes/payment');
 const studentRoutes = require('./routes/student');
 const adminRoutes = require('./routes/admin');
 const webhookRoutes = require('./routes/webhook');
+const savedCardsRoutes = require('./routes/savedCards');
 
 const log = new Logger('app');
 const app = express();
@@ -100,6 +101,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/saved-cards', savedCardsRoutes);
 app.use('/api/webhooks', webhookRoutes);
 
 // ──────────────────────────────────────────────

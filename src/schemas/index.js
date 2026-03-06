@@ -27,6 +27,7 @@ const initiatePaymentSchema = Joi.object({
   amount: Joi.number().positive().max(100000).precision(2).required(),
   semester: Joi.string().trim().min(1).max(50).required(),
   method: Joi.string().valid('CREDIT_CARD', 'DEBIT_CARD', 'ACH').default('CREDIT_CARD'),
+  savedCardId: Joi.string().max(255).optional(),
   idempotencyKey: Joi.string().uuid().optional(),
 });
 

@@ -60,7 +60,7 @@ class PaymentService {
    * Initiate a payment — creates a Stripe PaymentIntent.
    * Returns clientSecret for frontend to confirm.
    */
-  async initiatePayment({ studentId, tenantId, amount, semester, method, idempotencyKey }) {
+  async initiatePayment({ studentId, tenantId, amount, semester, method, savedCardId, idempotencyKey }) {
     const prisma = getClient();
 
     // Validate student exists
@@ -76,22 +76,41 @@ class PaymentService {
     // Look up tenant for Stripe Connect details
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
 
-    // Create Stripe PaymentIntent (card or ACH)
-    const stripeResult = await stripeService.createPaymentIntent({
-      amount,
-      method: method || 'CREDIT_CARD',
-      metadata: {
-        studentId,
-        studentUin: student.uin,
-        studentEmail: student.email,
-        tenantId,
-        semester,
-        paymentMethod: method || 'CREDIT_CARD',
-      },
-      idempotencyKey,
+    const connectOpts = {
       connectedAccountId: tenant?.stripeConnectedAccountId || undefined,
-      applicationFeeAmount: tenant?.stripeConnectedAccountId ? amount * 0.01 : undefined, // 1% platform fee
-    });
+      applicationFeeAmount: tenant?.stripeConnectedAccountId ? amount * 0.01 : undefined,
+    };
+
+    const metadata = {
+      studentId,
+      studentUin: student.uin,
+      studentEmail: student.email,
+      tenantId,
+      semester,
+      paymentMethod: method || 'CREDIT_CARD',
+    };
+
+    let stripeResult;
+
+    // If paying with a saved card, use off-session payment
+    if (savedCardId && student.stripeCustomerId) {
+      stripeResult = await stripeService.createPaymentIntentWithSavedCard({
+        amount,
+        customerId: student.stripeCustomerId,
+        paymentMethodId: savedCardId,
+        metadata,
+        ...connectOpts,
+      });
+    } else {
+      // Normal flow: create PaymentIntent for frontend confirmation
+      stripeResult = await stripeService.createPaymentIntent({
+        amount,
+        method: method || 'CREDIT_CARD',
+        metadata,
+        idempotencyKey,
+        ...connectOpts,
+      });
+    }
 
     // Create payment record in DB (status: PENDING)
     const payment = await prisma.payment.create({

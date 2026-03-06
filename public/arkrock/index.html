@@ -114,10 +114,18 @@
             <label for="arMonth">Payment Period</label>
             <select id="arMonth" onchange="lookupBalance()">
               <option value="">Select month…</option>
+              <option value="January 2026">January 2026</option>
+              <option value="February 2026">February 2026</option>
               <option value="March 2026" selected>March 2026</option>
               <option value="April 2026">April 2026</option>
               <option value="May 2026">May 2026</option>
               <option value="June 2026">June 2026</option>
+              <option value="July 2026">July 2026</option>
+              <option value="August 2026">August 2026</option>
+              <option value="September 2026">September 2026</option>
+              <option value="October 2026">October 2026</option>
+              <option value="November 2026">November 2026</option>
+              <option value="December 2026">December 2026</option>
             </select>
           </div>
 
@@ -138,6 +146,45 @@
           </button>
         </div>
 
+        <!-- Saved Cards -->
+        <div class="ar-card hidden" id="savedCardsCard">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="margin: 0;">💳 Saved Payment Methods</h2>
+            <button class="ar-btn ar-btn-sm" onclick="setupSaveCard()">+ Add Card</button>
+          </div>
+          <div id="savedCardsEmpty" class="hidden" style="text-align: center; color: #888; padding: 24px 0;">
+            No saved cards. Click "+ Add Card" to save one for faster checkout.
+          </div>
+          <div id="savedCardsList"></div>
+
+          <!-- Setup new card (hidden by default) -->
+          <div id="setupCardSection" class="hidden" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0d1;">
+            <h3 style="margin-bottom: 12px;">Save a New Card</h3>
+            <div id="setup-element" class="ar-stripe-container"></div>
+            <div id="stubSetupCard" class="hidden">
+              <div class="ar-stub-notice">Demo Mode — card will be saved as a stub</div>
+              <div class="ar-field">
+                <label>Card Number</label>
+                <input type="text" value="4242 4242 4242 4242" readonly class="ar-readonly">
+              </div>
+              <div class="ar-field-row">
+                <div class="ar-field">
+                  <label>Expiry</label>
+                  <input type="text" value="12/28" readonly class="ar-readonly">
+                </div>
+                <div class="ar-field">
+                  <label>CVC</label>
+                  <input type="text" value="123" readonly class="ar-readonly">
+                </div>
+              </div>
+            </div>
+            <div class="ar-btn-row" style="margin-top: 12px;">
+              <button class="ar-btn ar-btn-outline ar-btn-sm" onclick="cancelSetupCard()">Cancel</button>
+              <button class="ar-btn ar-btn-sm" id="saveCardBtn" onclick="confirmSaveCard()">Save Card</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Step 2: Payment -->
         <div class="ar-card hidden" id="paymentCard">
           <h2>Payment Details</h2>
@@ -156,7 +203,7 @@
                   <div style="font-size: 0.8rem; color: #666;">Recommended · Save on fees</div>
                 </div>
               </label>
-              <label style="flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer;">
+              <label id="cardMethodLabel" style="flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; padding: 14px 16px; border: 2px solid #ddd; border-radius: 8px; cursor: pointer;">
                 <input type="radio" name="arPayMethod" value="CREDIT_CARD">
                 <div>
                   <strong>Credit / Debit Card</strong>
@@ -166,26 +213,62 @@
             </div>
           </div>
 
+          <!-- Saved card selector (shown when card method selected and cards exist) -->
+          <div id="savedCardPicker" class="hidden" style="margin-bottom: 20px;">
+            <label style="font-weight: 600; margin-bottom: 8px; display: block;">Use a Saved Card</label>
+            <select id="savedCardSelect" class="ar-select" onchange="toggleNewCardFields()">
+              <option value="">— Enter new card details —</option>
+            </select>
+          </div>
+
           <!-- Stripe Elements container -->
           <div id="payment-element" class="ar-stripe-container"></div>
 
           <!-- Stub fallback -->
           <div id="stubPayment" class="hidden">
             <div class="ar-stub-notice">
-              Demo Mode — no real card required
+              Demo Mode — no real payment required
             </div>
-            <div class="ar-field">
-              <label>Card Number</label>
-              <input type="text" value="4242 4242 4242 4242" readonly class="ar-readonly">
-            </div>
-            <div class="ar-field-row">
+            <!-- Card stub fields -->
+            <div id="stubCard">
               <div class="ar-field">
-                <label>Expiry</label>
-                <input type="text" value="12/28" readonly class="ar-readonly">
+                <label>Card Number</label>
+                <input type="text" value="4242 4242 4242 4242" readonly class="ar-readonly">
               </div>
+              <div class="ar-field-row">
+                <div class="ar-field">
+                  <label>Expiry</label>
+                  <input type="text" value="12/28" readonly class="ar-readonly">
+                </div>
+                <div class="ar-field">
+                  <label>CVC</label>
+                  <input type="text" value="123" readonly class="ar-readonly">
+                </div>
+              </div>
+            </div>
+            <!-- ACH stub fields -->
+            <div id="stubACH" class="hidden">
               <div class="ar-field">
-                <label>CVC</label>
-                <input type="text" value="123" readonly class="ar-readonly">
+                <label>Bank Name</label>
+                <input type="text" value="Chase Bank" readonly class="ar-readonly">
+              </div>
+              <div class="ar-field-row">
+                <div class="ar-field">
+                  <label>Routing Number</label>
+                  <input type="text" value="021000021" readonly class="ar-readonly">
+                </div>
+                <div class="ar-field">
+                  <label>Account Number</label>
+                  <input type="text" value="••••••6789" readonly class="ar-readonly">
+                </div>
+              </div>
+              <div class="ar-ach-info">
+                <p>💡 <strong>How ACH works:</strong></p>
+                <ul>
+                  <li>Funds are debited directly from your bank account</li>
+                  <li>Processing takes 3–5 business days</li>
+                  <li>Lower fees than credit card ($0.80 flat vs 2.9%+30¢)</li>
+                </ul>
               </div>
             </div>
           </div>
@@ -204,6 +287,31 @@
             <p id="confirmMsg"></p>
             <p class="ar-receipt-id">Receipt: <span id="receiptId"></span></p>
             <button class="ar-btn" onclick="resetPayment()">Make Another Payment</button>
+          </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="ar-card hidden" id="historyCard">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="margin: 0;">Payment History</h2>
+            <button class="ar-btn ar-btn-sm" onclick="loadHistory()">↻ Refresh</button>
+          </div>
+          <div id="historyEmpty" class="hidden" style="text-align: center; color: #888; padding: 24px 0;">
+            No payments yet.
+          </div>
+          <div class="ar-table-wrap" id="historyTableWrap" class="hidden">
+            <table class="ar-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Method</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -248,6 +356,8 @@
         const name = auth.student?.firstName || auth.student?.email || 'Parent';
         document.getElementById('welcomeMsg').textContent = 'Welcome, ' + name + '!';
         lookupBalance();
+        loadHistory();
+        loadSavedCards();
       }
     }
 
@@ -338,6 +448,54 @@
       return data;
     }
 
+    // ── Payment method toggle ──
+    let savedCards = [];
+
+    function updateStubFields() {
+      const method = document.querySelector('input[name="arPayMethod"]:checked')?.value || 'ACH';
+      const stubCard = document.getElementById('stubCard');
+      const stubACH = document.getElementById('stubACH');
+      const savedCardPicker = document.getElementById('savedCardPicker');
+      if (stubCard) stubCard.classList.toggle('hidden', method === 'ACH');
+      if (stubACH) stubACH.classList.toggle('hidden', method !== 'ACH');
+      // Show saved card picker when card method selected and cards exist
+      if (savedCardPicker) {
+        savedCardPicker.classList.toggle('hidden', method === 'ACH' || savedCards.length === 0);
+      }
+      toggleNewCardFields();
+    }
+
+    function toggleNewCardFields() {
+      const method = document.querySelector('input[name="arPayMethod"]:checked')?.value || 'ACH';
+      const selectedSavedCard = document.getElementById('savedCardSelect')?.value;
+      const stubPayment = document.getElementById('stubPayment');
+      const paymentElement = document.getElementById('payment-element');
+      if (method === 'CREDIT_CARD' && selectedSavedCard) {
+        // Using a saved card — hide card entry fields
+        if (stubPayment) stubPayment.classList.add('hidden');
+        if (paymentElement) paymentElement.classList.add('hidden');
+      } else if (method === 'CREDIT_CARD') {
+        // New card entry
+        if (stubPayment) stubPayment.classList.remove('hidden');
+        if (paymentElement) paymentElement.classList.remove('hidden');
+        updateStubFieldsInternal();
+      } else {
+        // ACH
+        if (stubPayment) stubPayment.classList.remove('hidden');
+        updateStubFieldsInternal();
+      }
+    }
+
+    function updateStubFieldsInternal() {
+      const method = document.querySelector('input[name="arPayMethod"]:checked')?.value || 'ACH';
+      const stubCard = document.getElementById('stubCard');
+      const stubACH = document.getElementById('stubACH');
+      if (stubCard) stubCard.classList.toggle('hidden', method === 'ACH');
+      if (stubACH) stubACH.classList.toggle('hidden', method !== 'ACH');
+    }
+    // Attach to radio buttons
+    document.querySelectorAll('input[name="arPayMethod"]').forEach(r => r.addEventListener('change', updateStubFields));
+
     // ── Step 1: Balance ──
     async function lookupBalance() {
       const period = document.getElementById('arMonth').value;
@@ -366,22 +524,43 @@
       if (!amount || amount <= 0) return;
       try {
         const selectedMethod = document.querySelector('input[name="arPayMethod"]:checked')?.value || 'ACH';
+        const selectedSavedCard = document.getElementById('savedCardSelect')?.value;
+        const useSavedCard = selectedMethod === 'CREDIT_CARD' && selectedSavedCard;
+
+        const body = {
+          amount,
+          method: selectedMethod,
+          semester: document.getElementById('arMonth').value,
+          description: 'ArkRock tuition payment',
+        };
+        if (useSavedCard) body.savedCardId = selectedSavedCard;
+
         const data = await apiFetch('/api/payments', {
           method: 'POST',
-          body: JSON.stringify({
-            amount,
-            method: selectedMethod,
-            semester: document.getElementById('arMonth').value,
-            description: 'ArkRock tuition payment',
-          }),
+          body: JSON.stringify(body),
         });
         currentPayment = data;
         document.getElementById('payAmount').textContent = '$' + amount.toFixed(2);
         document.getElementById('balanceCard').classList.add('hidden');
+        document.getElementById('savedCardsCard').classList.add('hidden');
         document.getElementById('paymentCard').classList.remove('hidden');
+
+        if (useSavedCard) {
+          // Saved card — payment auto-confirmed by backend
+          document.getElementById('stubPayment').classList.add('hidden');
+          document.getElementById('payment-element').classList.add('hidden');
+          document.getElementById('paymentCard').classList.add('hidden');
+          document.getElementById('confirmCard').classList.remove('hidden');
+          document.getElementById('confirmMsg').textContent =
+            '$' + amount.toFixed(2) + ' paid with saved card.';
+          document.getElementById('receiptId').textContent = data.paymentId || '';
+          loadHistory();
+          return;
+        }
 
         if (data.clientSecret && data.clientSecret.startsWith('pi_stub')) {
           document.getElementById('stubPayment').classList.remove('hidden');
+          updateStubFields();
         }
       } catch (err) {
         alert('Payment error: ' + err.message);
@@ -393,14 +572,16 @@
       btn.disabled = true;
       btn.textContent = 'Processing…';
       try {
+        // Extract paymentIntentId from clientSecret (e.g. "pi_stub_xxx_secret_stub" → "pi_stub_xxx")
+        const piId = currentPayment.clientSecret?.split('_secret_')[0] || currentPayment.paymentId;
         const data = await apiFetch('/api/payments/confirm', {
           method: 'POST',
-          body: JSON.stringify({ paymentId: currentPayment.paymentId }),
+          body: JSON.stringify({ paymentIntentId: piId }),
         });
         document.getElementById('paymentCard').classList.add('hidden');
         document.getElementById('confirmCard').classList.remove('hidden');
         document.getElementById('confirmMsg').textContent =
-          '$' + (data.amount / 100).toFixed(2) + ' paid successfully.';
+          '$' + data.amount.toFixed(2) + ' paid successfully.';
         document.getElementById('receiptId').textContent = data.paymentId || currentPayment.paymentId;
       } catch (err) {
         alert('Confirmation failed: ' + err.message);
@@ -412,12 +593,163 @@
     function cancelPayment() {
       document.getElementById('paymentCard').classList.add('hidden');
       document.getElementById('balanceCard').classList.remove('hidden');
+      document.getElementById('savedCardsCard').classList.remove('hidden');
     }
 
     function resetPayment() {
       document.getElementById('confirmCard').classList.add('hidden');
       document.getElementById('balanceCard').classList.remove('hidden');
+      document.getElementById('savedCardsCard').classList.remove('hidden');
       lookupBalance();
+      loadHistory();
+      loadSavedCards();
+    }
+
+    // ── Payment History ──
+    async function loadHistory() {
+      try {
+        const data = await apiFetch('/api/payments');
+        const card = document.getElementById('historyCard');
+        const tbody = document.getElementById('historyBody');
+        const empty = document.getElementById('historyEmpty');
+        const tableWrap = document.getElementById('historyTableWrap');
+        card.classList.remove('hidden');
+
+        const payments = data.data || [];
+        if (payments.length === 0) {
+          empty.classList.remove('hidden');
+          tableWrap.style.display = 'none';
+          return;
+        }
+        empty.classList.add('hidden');
+        tableWrap.style.display = '';
+        tbody.innerHTML = '';
+        payments.forEach(p => {
+          const date = new Date(p.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const amt = '$' + p.amount.toFixed(2);
+          const method = p.method === 'ACH' ? 'ACH Bank' : p.method === 'CREDIT_CARD' ? 'Card' : p.method;
+          const statusClass = 'ar-status-' + p.status.toLowerCase();
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + date + '</td>' +
+            '<td>' + (p.semester || '—') + '</td>' +
+            '<td><span class="ar-method-badge">' + method + '</span></td>' +
+            '<td style="font-weight:600">' + amt + '</td>' +
+            '<td><span class="ar-status ' + statusClass + '">' + p.status + '</span></td>';
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error('History load failed:', err.message);
+      }
+    }
+
+    // ── Saved Cards ──
+    async function loadSavedCards() {
+      try {
+        const data = await apiFetch('/api/saved-cards');
+        savedCards = data.cards || [];
+        renderSavedCards();
+        populateSavedCardDropdown();
+      } catch (err) {
+        console.error('Failed to load saved cards:', err.message);
+      }
+    }
+
+    function renderSavedCards() {
+      const card = document.getElementById('savedCardsCard');
+      const list = document.getElementById('savedCardsList');
+      const empty = document.getElementById('savedCardsEmpty');
+      card.classList.remove('hidden');
+
+      if (savedCards.length === 0) {
+        empty.classList.remove('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      empty.classList.add('hidden');
+      list.innerHTML = savedCards.map(c => {
+        const brand = (c.card?.brand || c.brand || 'card').toUpperCase();
+        const last4 = c.card?.last4 || c.last4 || '****';
+        const expMonth = c.card?.exp_month || c.expMonth || '??';
+        const expYear = c.card?.exp_year || c.expYear || '??';
+        return '<div class="ar-saved-card">' +
+          '<div class="ar-saved-card-info">' +
+            '<span class="ar-card-brand">' + brand + '</span>' +
+            '<span class="ar-card-number">•••• ' + last4 + '</span>' +
+            '<span class="ar-card-exp">Exp ' + String(expMonth).padStart(2, '0') + '/' + String(expYear).slice(-2) + '</span>' +
+          '</div>' +
+          '<button class="ar-btn-delete" onclick="deleteSavedCard(\'' + c.id + '\')" title="Remove card">✕</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function populateSavedCardDropdown() {
+      const select = document.getElementById('savedCardSelect');
+      if (!select) return;
+      // Keep the first "new card" option, replace the rest
+      select.innerHTML = '<option value="">— Enter new card details —</option>';
+      savedCards.forEach(c => {
+        const brand = (c.card?.brand || c.brand || 'card').toUpperCase();
+        const last4 = c.card?.last4 || c.last4 || '****';
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = brand + ' •••• ' + last4;
+        select.appendChild(opt);
+      });
+    }
+
+    async function setupSaveCard() {
+      const section = document.getElementById('setupCardSection');
+      const btn = document.getElementById('saveCardBtn');
+      section.classList.remove('hidden');
+
+      try {
+        const data = await apiFetch('/api/saved-cards/setup', { method: 'POST' });
+        if (data.clientSecret && data.clientSecret.startsWith('seti_stub')) {
+          document.getElementById('stubSetupCard').classList.remove('hidden');
+          document.getElementById('setup-element').classList.add('hidden');
+        }
+        section.dataset.clientSecret = data.clientSecret;
+        section.dataset.customerId = data.customerId || '';
+      } catch (err) {
+        alert('Failed to start card setup: ' + err.message);
+        section.classList.add('hidden');
+      }
+    }
+
+    function cancelSetupCard() {
+      document.getElementById('setupCardSection').classList.add('hidden');
+      document.getElementById('stubSetupCard').classList.add('hidden');
+    }
+
+    async function confirmSaveCard() {
+      const section = document.getElementById('setupCardSection');
+      const btn = document.getElementById('saveCardBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      try {
+        // In stub mode, the card is auto-attached.
+        // In live mode, you'd use stripe.confirmSetup() here.
+        await loadSavedCards();
+        section.classList.add('hidden');
+        document.getElementById('stubSetupCard').classList.add('hidden');
+      } catch (err) {
+        alert('Failed to save card: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Card';
+      }
+    }
+
+    async function deleteSavedCard(paymentMethodId) {
+      if (!confirm('Remove this saved card?')) return;
+      try {
+        await apiFetch('/api/saved-cards/' + paymentMethodId, { method: 'DELETE' });
+        await loadSavedCards();
+      } catch (err) {
+        alert('Failed to remove card: ' + err.message);
+      }
     }
 
     // ── Init ──
